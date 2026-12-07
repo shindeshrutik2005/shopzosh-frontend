@@ -1,0 +1,8 @@
+.productCard {
+    position: relative;
+    transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.productCard .textPart {
+    transition: background-color 220ms ease;
+}

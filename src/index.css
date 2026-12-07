@@ -1,8 +1,10 @@
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  background: #f7f8fc;
+  color: #172033;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans',
+    'Droid Sans', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -15,3 +17,479 @@ code {
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --shopzosh-ink: #172033;
+  --shopzosh-muted: #697386;
+  --shopzosh-brand: #5746d8;
+  --shopzosh-brand-dark: #4334b5;
+  --shopzosh-line: #e8eaf1;
+  --shopzosh-surface: #ffffff;
+  --shopzosh-shadow: 0 12px 32px rgb(23 32 51 / 8%);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease,
+    box-shadow 180ms ease, transform 180ms ease;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgb(87 70 216 / 32%);
+  outline-offset: 2px;
+}
+
+header {
+  box-shadow: 0 3px 16px rgb(23 32 51 / 5%);
+}
+
+header > div:first-child {
+  background: #27214d !important;
+  letter-spacing: 0.025em;
+}
+
+header nav {
+  background: var(--shopzosh-surface);
+}
+
+header nav button:hover,
+header nav a:hover {
+  color: var(--shopzosh-brand);
+}
+
+header nav > div:last-child {
+  border-radius: 0 0 16px 16px;
+}
+
+header aside {
+  overflow-y: auto;
+}
+
+main {
+  min-height: 48vh;
+}
+
+main h1,
+main h2,
+main h3 {
+  color: var(--shopzosh-ink);
+  letter-spacing: -0.025em;
+}
+
+main p {
+  line-height: 1.6;
+}
+
+main input,
+main select,
+main textarea {
+  border-color: #dfe3ed;
+  border-radius: 9px;
+  background-color: #fff;
+  color: var(--shopzosh-ink);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+main input:focus,
+main select:focus,
+main textarea:focus {
+  border-color: var(--shopzosh-brand);
+  box-shadow: 0 0 0 3px rgb(87 70 216 / 12%);
+  outline: none;
+}
+
+main button[class*="bg-indigo-600"],
+main button[class*="bg-indigo-700"] {
+  background-color: var(--shopzosh-brand);
+  box-shadow: 0 5px 14px rgb(87 70 216 / 18%);
+}
+
+main button[class*="bg-indigo-600"]:hover,
+main button[class*="bg-indigo-700"]:hover {
+  background-color: var(--shopzosh-brand-dark);
+  box-shadow: 0 8px 20px rgb(87 70 216 / 24%);
+  transform: translateY(-1px);
+}
+
+main button[class*="border"]:not(:disabled):hover {
+  border-color: #a9a0f1;
+}
+
+main aside {
+  border-color: var(--shopzosh-line);
+  border-radius: 14px;
+  background: var(--shopzosh-surface);
+  box-shadow: 0 8px 24px rgb(23 32 51 / 5%);
+}
+
+main aside input,
+main aside select {
+  min-height: 42px;
+}
+
+main > div > div:first-child.border-b {
+  border-color: var(--shopzosh-line);
+  padding-top: 2.25rem;
+  padding-bottom: 1.5rem;
+}
+
+main section.flex.flex-wrap {
+  align-content: flex-start;
+  gap: 0.25rem;
+}
+
+.alice-carousel {
+  overflow: hidden;
+}
+
+.shopzosh-main-carousel {
+  width: 100%;
+}
+
+.shopzosh-main-carousel .alice-carousel__wrapper {
+  height: clamp(220px, 42vw, 570px) !important;
+}
+
+.shopzosh-main-carousel .alice-carousel__stage,
+.shopzosh-main-carousel .alice-carousel__stage-item,
+.shopzosh-main-carousel__slide {
+  height: 100%;
+}
+
+.shopzosh-main-carousel .shopzosh-main-carousel__image {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+}
+
+.alice-carousel__stage-item img {
+  display: block;
+  width: 100%;
+  max-height: 570px;
+  object-fit: cover;
+  object-position: center;
+}
+
+.alice-carousel__prev-btn,
+.alice-carousel__next-btn {
+  padding: 0.5rem;
+}
+
+.productCard {
+  border-color: #eceef4 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 14px rgb(23 32 51 / 5%);
+}
+
+.productCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 34px rgb(23 32 51 / 13%) !important;
+}
+
+.productCard > button:first-of-type {
+  overflow: hidden;
+  background: #f0f1f5;
+}
+
+.productCard > button:first-of-type img {
+  transition: transform 450ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+
+.productCard:hover > button:first-of-type img {
+  transform: scale(1.035);
+}
+
+.productCard > .MuiIconButton-root {
+  top: 0.65rem !important;
+  right: 0.65rem !important;
+  z-index: 2;
+  margin: 0 !important;
+  background: rgb(255 255 255 / 94%) !important;
+  box-shadow: 0 3px 12px rgb(23 32 51 / 12%);
+}
+
+.productCard .textPart {
+  min-height: 104px;
+  padding: 0.9rem 1rem 1rem;
+  transform: none !important;
+}
+
+.productCard .textPart p {
+  line-height: 1.4;
+}
+
+.productCard .textPart p:first-child {
+  color: var(--shopzosh-muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.productCard .textPart p:nth-child(2) {
+  min-height: 2.7em;
+  margin-top: 0.25rem;
+  font-size: 0.94rem;
+}
+
+.productCard .textPart div {
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+  row-gap: 0.15rem;
+  font-size: 0.88rem;
+}
+
+main article:not(.productCard) {
+  border-color: var(--shopzosh-line);
+  border-radius: 14px;
+  background: var(--shopzosh-surface);
+  box-shadow: 0 5px 18px rgb(23 32 51 / 4%);
+}
+
+main article:not(.productCard) img {
+  background-color: #f0f1f5;
+}
+
+main article:not(.productCard) > button:first-child {
+  display: block;
+  overflow: hidden;
+}
+
+main article:not(.productCard) > button:first-child img {
+  transition: transform 350ms ease;
+}
+
+main article:not(.productCard) > button:first-child:hover img {
+  transform: scale(1.035);
+}
+
+[class~="shadow-sm"],
+[class~="shadow-md"],
+[class~="shadow-lg"],
+[class~="shadow-xl"] {
+  border-radius: 12px;
+}
+
+[class~="border"][class*="rounded-"] {
+  border-color: var(--shopzosh-line);
+}
+
+main > div.grid > div > div.rounded-md,
+main div[class*="shadow-md"],
+main div[class*="shadow-lg"],
+main div[class*="shadow-xl"] {
+  box-shadow: 0 8px 26px rgb(23 32 51 / 7%);
+}
+
+main div[class*="rounded-md"][class*="border"],
+main div[class*="rounded-lg"][class*="border"] {
+  border-color: var(--shopzosh-line);
+}
+
+main aside button,
+main article button {
+  border-radius: 9px;
+}
+
+main > div.grid > div:first-child > img,
+main img[class*="object-contain"] {
+  border-radius: 16px;
+}
+
+footer {
+  margin-top: 4.5rem !important;
+  background: #17172a !important;
+  color: #fff;
+}
+
+footer h2 {
+  margin-bottom: 0.25rem;
+  color: #fff;
+  font-size: 0.9rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+footer a {
+  width: fit-content;
+  color: #c5c7d4 !important;
+}
+
+footer a:hover {
+  color: #fff !important;
+  transform: translateX(3px);
+}
+
+.MuiDialog-paper {
+  border-radius: 18px !important;
+  box-shadow: 0 24px 70px rgb(23 32 51 / 25%) !important;
+}
+
+.MuiDialogTitle-root {
+  color: var(--shopzosh-ink);
+  font-weight: 750 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.MuiStepper-root {
+  padding: 1.75rem 1rem;
+  border: 1px solid var(--shopzosh-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(23 32 51 / 4%);
+}
+
+.MuiStepIcon-root.Mui-active,
+.MuiStepIcon-root.Mui-completed {
+  color: var(--shopzosh-brand) !important;
+}
+
+.MuiStepLabel-label.Mui-active,
+.MuiStepLabel-label.Mui-completed {
+  color: var(--shopzosh-ink) !important;
+  font-weight: 650 !important;
+}
+
+.MuiButton-contained {
+  border-radius: 9px !important;
+  box-shadow: 0 5px 14px rgb(87 70 216 / 18%) !important;
+  text-transform: none !important;
+  font-weight: 650 !important;
+}
+
+.MuiOutlinedInput-root {
+  border-radius: 9px !important;
+}
+
+main .MuiRating-root {
+  color: #f2a900;
+}
+
+main .MuiAvatar-root {
+  box-shadow: 0 4px 12px rgb(87 70 216 / 18%);
+}
+
+main .MuiLinearProgress-root {
+  border-radius: 999px;
+  background-color: #eeedf8;
+}
+
+main .MuiLinearProgress-bar {
+  border-radius: inherit;
+  background-color: var(--shopzosh-brand);
+}
+
+main .MuiStepConnector-line {
+  border-color: #dfe1ed;
+}
+
+main .MuiStepConnector-root.Mui-active .MuiStepConnector-line,
+main .MuiStepConnector-root.Mui-completed .MuiStepConnector-line {
+  border-color: var(--shopzosh-brand);
+}
+
+main .MuiGrid-container {
+  align-items: flex-start;
+}
+
+.MuiGrid-item img {
+  border-radius: 10px;
+}
+
+[class*="text-red-600"] {
+  color: #bd3345;
+}
+
+.MuiGrid-container > .MuiGrid-item {
+  min-width: 0;
+}
+
+footer a:focus-visible {
+  border-radius: 4px;
+}
+
+@media (max-width: 768px) {
+  header nav {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  main {
+    min-height: 42vh;
+  }
+
+  main > div > div:first-child.border-b {
+    padding-top: 1.5rem;
+  }
+
+  .alice-carousel__stage-item img {
+    max-height: 62vw;
+    min-height: 200px;
+  }
+
+  .MuiStepper-root {
+    padding: 1rem 0.5rem;
+  }
+
+  .MuiStepLabel-label {
+    font-size: 0.68rem !important;
+  }
+
+  .MuiGrid-container > .MuiGrid-item {
+    width: 100% !important;
+    flex-basis: 100% !important;
+    max-width: 100%;
+  }
+
+  footer {
+    margin-top: 2.5rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .productCard {
+    width: min(15rem, calc(100vw - 2rem)) !important;
+    margin: 0.5rem !important;
+  }
+
+  .productCard > button:first-of-type {
+    height: min(20rem, 76vw) !important;
+  }
+
+  main > div.grid {
+    gap: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
