@@ -1,70 +1,160 @@
-# Getting Started with Create React App
+# ShopZosh – E-commerce Platform (Frontend)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A modern, responsive e-commerce frontend built with React, Redux, Material UI, and Tailwind CSS. Provides a complete customer shopping experience and admin management interface.
 
-## Available Scripts
+## Project Overview
 
-In the project directory, you can run:
+ShopZosh Frontend is the customer-facing and admin management interface for the ShopZosh E-commerce Platform. It communicates with the [ShopZosh Backend](https://github.com/shindeshrutik2005/shopzosh-backend) via REST APIs to deliver a full-featured online shopping experience.
 
-### `npm start`
+**Live URLs:**
+- Frontend: `http://localhost:3001`
+- Backend API: `http://localhost:5454`
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Technologies Used
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+| Category | Technologies |
+|----------|--------------|
+| **Core** | React 19, React Router 7, Redux 5, Redux Thunk |
+| **UI Framework** | Material UI (MUI) v9.5, @emotion/react, @emotion/styled |
+| **Styling** | Tailwind CSS 3.4, Heroicons |
+| **HTTP Client** | Axios |
+| **Carousel** | React Alice Carousel |
+| **Testing** | Jest, React Testing Library, @testing-library/jest-dom |
+| **Build Tool** | Create React App (react-scripts 5.0) |
+| **Language** | JavaScript (ES6+) |
 
-### `npm test`
+## Customer Features
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+- **Home Page** – Hero carousel, featured categories, product sections
+- **Product Catalog** – Filterable product listing by category, color, size, price, discount, stock
+- **Product Details** – Image gallery, size selection, quantity, add to cart/wishlist, reviews
+- **Search** – Database-backed search with autocomplete suggestions, word-splitting, AND logic filtering
+- **Shopping Cart** – Persistent cart, quantity updates, stable item positions, distinct product count
+- **Wishlist** – Add/remove products, move to cart
+- **Checkout** – Address selection, order summary, Razorpay payment integration
+- **Order Management** – Order history, order details, order cancellation
+- **User Profile** – Account information, address management
+- **Company Pages** – About Us, Our Story, Contact Us, Stores
+- **Information Pages** – Privacy Policy, Terms & Conditions, Returns, Shipping, Support
+- **Responsive Design** – Mobile-first, works on all screen sizes
 
-### `npm run build`
+## Admin Features
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- **Admin Login** – Secure JWT-based authentication
+- **Dashboard** – Sales overview, recent orders, recent products, low-stock alerts
+- **Product Management** – Create, edit, delete products with category assignment
+- **Category Management** – Hierarchical categories (3 levels), create/edit/delete
+- **Order Management** – View all orders, update status (placed → confirmed → shipped → out for delivery → delivered), cancel orders
+- **Customer Management** – View registered customers
+- **Inventory Management** – Stock status cards (Low/Medium/High), category filters, size-wise stock, low-stock alerts
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Project Folder Structure
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```
+shopzosh-frontend/
+├── public/
+│   ├── assets/              # Product images organized by category
+│   ├── index.html
+│   └── manifest.json
+├── src/
+│   ├── components/
+│   │   ├── Auth/            # Admin route guards
+│   │   ├── Cart/            # Cart components
+│   │   ├── Checkout/        # Checkout flow
+│   │   ├── Footer/          # Site footer with social links & service features
+│   │   ├── HomeSectionCarousel/
+│   │   ├── Navigation/      # Header, search bar, user menu
+│   │   ├── Order/           # Order cards, details
+│   │   ├── Payment/         # Payment success
+│   │   ├── Product/         # Product cards, listing
+│   │   ├── ProductDetails/  # Product detail page, reviews
+│   │   └── Wishlist/        # Wishlist components
+│   ├── pages/
+│   │   ├── Admin/           # Admin dashboard, management pages
+│   │   ├── Company/         # About, Contact, Stores
+│   │   ├── Information/     # Policy pages
+│   │   ├── Profile/         # User profile
+│   │   ├── Search/          # Search results
+│   │   ├── Wishlist/
+│   │   └── homePage/        # Home page sections
+│   ├── Redux/               # Redux store configuration
+│   ├── State/               # Redux slices (Cart, Product, Payment, Order)
+│   ├── Routers/             # Route definitions
+│   ├── utils/               # Helper functions (pricing, images)
+│   ├── Data/                # Static category/product data
+│   ├── config/              # API configuration
+│   ├── App.js               # Root component
+│   ├── index.css            # Global styles (Tailwind)
+│   └── index.js             # Entry point
+├── package.json
+├── tailwind.config.js
+└── .gitignore
+```
 
-### `npm run eject`
+## Installation & Startup
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### Prerequisites
+- Node.js 18+ and npm 9+
+- Backend running on `http://localhost:5454` ([Backend Repo](https://github.com/shindeshrutik2005/shopzosh-backend))
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Steps
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```bash
+# Clone the repository
+git clone https://github.com/shindeshrutik2005/shopzosh-frontend.git
+cd shopzosh-frontend
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+# Install dependencies
+npm install
 
-## Learn More
+# Start development server (runs on http://localhost:3001)
+npm start
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Available Scripts
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+| Command | Description |
+|---------|-------------|
+| `npm start` | Start development server on port 3001 |
+| `npm run build` | Create production build in `build/` |
+| `npm test` | Run test suite (35 tests) |
+| `npm run eject` | Eject from CRA (one-way) |
 
-### Code Splitting
+## Backend Integration
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+The frontend communicates with the backend via REST API. The API base URL is configured in `src/config/apiConfig.js` and defaults to `http://localhost:5454/api`.
 
-### Analyzing the Bundle Size
+**Key API endpoints used:**
+- `GET /api/products` – Product listing with filters
+- `GET /api/products/search` – Search products
+- `GET /api/products/{id}` – Product details
+- `POST /auth/signup` / `POST /auth/signin` – Authentication
+- `GET /api/cart` / `POST /api/cart/add` – Cart operations
+- `POST /api/orders/create/{addressId}` – Create order
+- `POST /api/payments/{orderId}` – Create Razorpay payment link
+- `GET /api/admin/*` – Admin endpoints (require ADMIN role)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+## Backend Repository
 
-### Making a Progressive Web App
+**GitHub:** https://github.com/shindeshrutik2005/shopzosh-backend
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+The backend provides:
+- Spring Boot 4.0 / Java 17 REST API
+- MySQL database with JPA/Hibernate
+- JWT authentication & role-based authorization
+- Product, Cart, Order, Payment, Inventory management
+- Razorpay payment integration
 
-### Advanced Configuration
+## Screenshots
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+*Add screenshots here when available. Place images in `public/screenshots/` and reference them like:*
 
-### Deployment
+```
+![Home Page](public/screenshots/home.png)
+![Product Details](public/screenshots/product-details.png)
+![Admin Dashboard](public/screenshots/admin-dashboard.png)
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+---
 
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+**License:** MIT
