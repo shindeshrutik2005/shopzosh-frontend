@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { api } from '../../../config/apiConfig';
 import AdminLayout from './AdminLayout';
@@ -19,9 +19,11 @@ import {
   Accordion,
   AccordionSummary,
   AccordionDetails,
+  Chip,
 } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { useOrderNotification } from '../../../context/OrderNotificationContext';
 
 const NEXT_STATUS = {
   PENDING: 'PLACED',
@@ -43,9 +45,7 @@ const ALL_STATUSES = ['PENDING', 'PLACED', 'CONFIRMED', 'SHIPPED', 'OUT_FOR_DELI
 
 export default function OrdersManagement() {
   const dispatch = useDispatch();
-  const [orders, setOrders] = useState([]);
   const [cancelledOrders, setCancelledOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [cancelledLoading, setCancelledLoading] = useState(false);
   const [error, setError] = useState('');
   const [editingOrderId, setEditingOrderId] = useState(null);
@@ -54,33 +54,25 @@ export default function OrdersManagement() {
   const [search, setSearch] = useState('');
   const [success, setSuccess] = useState('');
   const [cancelledExpanded, setCancelledExpanded] = useState(false);
+  const { 
+    orders, 
+    loading, 
+    isNew, 
+    markAsViewed, 
+    initialized, 
+    showOnlyNew,
+    newCount,
+  } = useOrderNotification();
 
   useEffect(() => {
-    loadOrders();
+    loadCancelledOrders();
   }, []);
-
-  const loadOrders = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get('/api/orders/admin');
-      const data = res.data;
-      // Ensure data is an array - handle both direct array and paginated response
-      const ordersArray = Array.isArray(data) ? data : (data?.content || []);
-      setOrders(ordersArray);
-    } catch (e) {
-      setError(e?.response?.data?.message || e.message || 'Failed to load orders');
-      setOrders([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const loadCancelledOrders = async () => {
     try {
       setCancelledLoading(true);
       const res = await api.get('/api/orders/admin/cancelled');
       const data = res.data;
-      // Ensure data is an array - handle both direct array and paginated response
       const ordersArray = Array.isArray(data) ? data : (data?.content || []);
       setCancelledOrders(ordersArray);
     } catch (e) {
@@ -94,30 +86,37 @@ export default function OrdersManagement() {
   const handleToggleCancelled = () => {
     const newExpanded = !cancelledExpanded;
     setCancelledExpanded(newExpanded);
-    if (newExpanded && cancelledOrders.length === 0) {
-      loadCancelledOrders();
-    }
   };
 
-  const filteredOrders = (Array.isArray(orders) ? orders : []).filter((o) => {
-    const q = search.toLowerCase();
-    return (
-      String(o.orderId || o.id).includes(q) ||
-      o.orderStatus?.toLowerCase().includes(q) ||
-      o.user?.firstName?.toLowerCase().includes(q) ||
-      o.user?.lastName?.toLowerCase().includes(q)
-    );
-  });
+  const filteredOrders = useMemo(() => {
+    let result = (Array.isArray(orders) ? orders : []).filter((o) => {
+      const q = search.toLowerCase();
+      return (
+        String(o.orderId || o.id).includes(q) ||
+        o.orderStatus?.toLowerCase().includes(q) ||
+        o.user?.firstName?.toLowerCase().includes(q) ||
+        o.user?.lastName?.toLowerCase().includes(q)
+      );
+    });
 
-  const filteredCancelledOrders = (Array.isArray(cancelledOrders) ? cancelledOrders : []).filter((o) => {
-    const q = search.toLowerCase();
-    return (
-      String(o.orderId || o.id).includes(q) ||
-      o.orderStatus?.toLowerCase().includes(q) ||
-      o.user?.firstName?.toLowerCase().includes(q) ||
-      o.user?.lastName?.toLowerCase().includes(q)
-    );
-  });
+    if (showOnlyNew && initialized) {
+      result = result.filter((o) => isNew(o.id));
+    }
+
+    return result;
+  }, [orders, search, showOnlyNew, initialized, isNew]);
+
+  const filteredCancelledOrders = useMemo(() => {
+    return (Array.isArray(cancelledOrders) ? cancelledOrders : []).filter((o) => {
+      const q = search.toLowerCase();
+      return (
+        String(o.orderId || o.id).includes(q) ||
+        o.orderStatus?.toLowerCase().includes(q) ||
+        o.user?.firstName?.toLowerCase().includes(q) ||
+        o.user?.lastName?.toLowerCase().includes(q)
+      );
+    });
+  }, [cancelledOrders, search]);
 
   const handleOpenStatusDropdown = (order) => {
     setEditingOrderId(order.id);
@@ -148,7 +147,9 @@ export default function OrdersManagement() {
 
     try {
       await api.put(`/api/orders/${editingOrderId}${endpoint}`);
-      await loadOrders();
+      if (initialized && isNew(editingOrderId)) {
+        markAsViewed(editingOrderId);
+      }
       setSuccess(`Order status updated to ${dropdownStatus}.`);
       handleCloseStatusDropdown();
     } catch (e) {
@@ -162,10 +163,16 @@ export default function OrdersManagement() {
     if (!window.confirm('Are you sure you want to cancel this order?')) return;
     try {
       await api.put(`/api/orders/admin/${id}/cancel`);
-      await loadOrders();
+      await loadCancelledOrders();
       setSuccess('Order cancelled successfully.');
     } catch (e) {
       setError(e?.response?.data?.message || e.message || 'Failed to cancel order');
+    }
+  };
+
+  const handleRowClick = (orderId) => {
+    if (initialized && isNew(orderId)) {
+      markAsViewed(orderId);
     }
   };
 
@@ -189,6 +196,11 @@ export default function OrdersManagement() {
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             Orders Management
           </Typography>
+          {showOnlyNew && initialized && (
+            <Typography variant="body2" sx={{ color: '#16A34A', fontWeight: 600 }}>
+              Showing {filteredOrders.length} new order(s) only
+            </Typography>
+          )}
         </Box>
 
         {success && (
@@ -222,13 +234,35 @@ export default function OrdersManagement() {
               {filteredOrders.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                    No orders found.
+                    {showOnlyNew ? 'No new orders found.' : 'No orders found.'}
                   </TableCell>
                 </TableRow>
               )}
               {filteredOrders.map((o) => (
-                <TableRow key={o.id} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                  <TableCell>{o.orderId || o.id}</TableCell>
+                <TableRow
+                  key={o.id}
+                  sx={{ '&:last-child td, &:last-child th': { border: 0 }, cursor: 'pointer' }}
+                  onClick={() => handleRowClick(o.id)}
+                >
+                  <TableCell>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      {o.orderId || o.id}
+                      {initialized && isNew(o.id) && (
+                        <Chip
+                          label="NEW"
+                          size="small"
+                          color="success"
+                          variant="filled"
+                          sx={{
+                            fontSize: '0.65rem',
+                            fontWeight: 700,
+                            height: 20,
+                            '& .MuiChip-label': { padding: '0 6px' },
+                          }}
+                        />
+                      )}
+                    </Box>
+                  </TableCell>
                   <TableCell>
                     {o.user?.firstName} {o.user?.lastName} ({o.user?.email})
                   </TableCell>
@@ -257,7 +291,10 @@ export default function OrdersManagement() {
                     <Box>
                       <Button
                         size="small"
-                        onClick={() => handleOpenStatusDropdown(o)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenStatusDropdown(o);
+                        }}
                         disabled={!NEXT_STATUS[o.orderStatus]}
                         sx={{
                           bgcolor: '#f8fafc',
@@ -276,58 +313,67 @@ export default function OrdersManagement() {
                       >
                         Update Status
                       </Button>
-                       {editingOrderId === o.id && (
-                         <TextField
-                           fullWidth
-                           margin="dense"
-                           select
-                           label="Next Status"
-                           value={dropdownStatus}
-                           onChange={handleDropdownChange}
-                           disabled={submitLoading}
-                           variant="outlined"
-                           sx={{ mt: 0.5, minWidth: 150 }}
-                           SelectProps={{
-                             MenuProps: {
-                               PaperProps: { sx: { maxHeight: 200, overflowY: 'auto' } },
-                             },
-                           }}
-                         >
-                           {ALL_STATUSES.map((status) => (
-                             <MenuItem
-                               key={status}
-                               value={status}
-                               sx={{ bgcolor: dropdownStatus === status ? '#eef2ff' : 'inherit' }}
-                             >
-                               {status === 'OUT_FOR_DELIVERY' ? 'Out for Delivery' : status.charAt(0) + status.slice(1).toLowerCase()}
-                             </MenuItem>
-                           ))}
-                         </TextField>
-                       )}
-                      {editingOrderId === o.id && (
-                        <Box sx={{ mt: 0.5, display: 'flex', gap: 1 }}>
-                          <Button
-                            size="small"
-                            onClick={handleSaveDropdownStatus}
-                            variant="contained"
-                            sx={{ bgcolor: '#6b21a8', color: 'white', '&:hover': { bgcolor: '#5a189a' } }}
+                        {editingOrderId === o.id && (
+                          <TextField
+                            fullWidth
+                            margin="dense"
+                            select
+                            label="Next Status"
+                            value={dropdownStatus}
+                            onChange={handleDropdownChange}
                             disabled={submitLoading}
+                            variant="outlined"
+                            sx={{ mt: 0.5, minWidth: 150 }}
+                            SelectProps={{
+                              MenuProps: {
+                                PaperProps: { sx: { maxHeight: 200, overflowY: 'auto' } },
+                              },
+                            }}
                           >
-                            {submitLoading ? 'Updating...' : 'Save'}
-                          </Button>
-                          <Button
-                            size="small"
-                            onClick={handleCloseStatusDropdown}
-                            sx={{ color: '#6b7280', '&:hover': { bgcolor: '#f3f4f6' } }}
-                          >
-                            Cancel
-                          </Button>
-                        </Box>
-                      )}
+                            {ALL_STATUSES.map((status) => (
+                              <MenuItem
+                                key={status}
+                                value={status}
+                                sx={{ bgcolor: dropdownStatus === status ? '#eef2ff' : 'inherit' }}
+                              >
+                                {status === 'OUT_FOR_DELIVERY' ? 'Out for Delivery' : status.charAt(0) + status.slice(1).toLowerCase()}
+                              </MenuItem>
+                            ))}
+                          </TextField>
+                        )}
+                       {editingOrderId === o.id && (
+                         <Box sx={{ mt: 0.5, display: 'flex', gap: 1 }}>
+                           <Button
+                             size="small"
+                             onClick={(e) => {
+                               e.stopPropagation();
+                               handleSaveDropdownStatus();
+                             }}
+                             variant="contained"
+                             sx={{ bgcolor: '#6b21a8', color: 'white', '&:hover': { bgcolor: '#5a189a' } }}
+                             disabled={submitLoading}
+                           >
+                             {submitLoading ? 'Updating...' : 'Save'}
+                           </Button>
+                           <Button
+                             size="small"
+                             onClick={(e) => {
+                               e.stopPropagation();
+                               handleCloseStatusDropdown();
+                             }}
+                             sx={{ color: '#6b7280', '&:hover': { bgcolor: '#f3f4f6' } }}
+                           >
+                             Cancel
+                           </Button>
+                         </Box>
+                       )}
                       {editingOrderId !== o.id && o.orderStatus !== 'CANCELLED' && (
                         <Button
                           size="small"
-                          onClick={() => handleCancel(o.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCancel(o.id);
+                          }}
                           sx={{ color: '#dc2626', '&:hover': { bgcolor: '#fef2f2' } }}
                         >
                           Cancel

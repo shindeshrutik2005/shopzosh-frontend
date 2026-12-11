@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { api } from '../../../config/apiConfig';
 import AdminLayout from './AdminLayout';
 import {
@@ -23,21 +22,21 @@ import {
   Chip,
   IconButton,
   Collapse,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemIcon,
-  InputLabel,
-  MenuItem,
   FormControl,
+  InputLabel,
   Select,
+  MenuItem,
+  Avatar,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import PhotoIcon from '@mui/icons-material/Photo';
 
-const INITIAL_FORM = {
-  sizeName: '',
-  quantity: '0',
+const STOCK_STATUS = {
+  low: { label: 'Low Stock', color: '#dc2626', bg: '#fef2f2', min: 0, max: 10 },
+  medium: { label: 'Medium Stock', color: '#f59e0b', bg: '#fffbeb', min: 11, max: 50 },
+  high: { label: 'High Stock', color: '#10b981', bg: '#ecfdf5', min: 51, max: Infinity },
+  out: { label: 'Out of Stock', color: '#6b7280', bg: '#f3f4f6', min: 0, max: 0 },
 };
 
 const getTotalStock = (item) => {
@@ -47,61 +46,40 @@ const getTotalStock = (item) => {
   return item.quantity || 0;
 };
 
-const getStockStatus = (totalStock) => {
-  if (totalStock <= 10) return { label: 'Low', color: '#dc2626', bg: '#fef2f2', key: 'low' };
-  if (totalStock <= 50) return { label: 'Medium', color: '#f59e0b', bg: '#fffbeb', key: 'medium' };
-  return { label: 'High', color: '#10b981', bg: '#ecfdf5', key: 'high' };
+const getStockStatusKey = (totalStock) => {
+  if (totalStock <= 0) return 'out';
+  if (totalStock <= 10) return 'low';
+  if (totalStock <= 50) return 'medium';
+  return 'high';
 };
 
-const getPatternFit = (title, description) => {
-  const text = `${title || ''} ${description || ''}`.toLowerCase();
-  const patterns = [
-    'slim fit', 'regular fit', 'skinny fit', 'tapered fit', 'straight fit', 'relaxed fit',
-    'bootcut', 'flare', 'wide leg', 'jogger', 'boyfriend', 'girlfriend', 'mom fit',
-    'high rise', 'mid rise', 'low rise', 'high waist', 'mid waist', 'low waist',
-    'solid', 'striped', 'checked', 'plaid', 'printed', 'floral', 'geometric',
-    'ribbed', 'plain', 'textured', 'embroidered', 'pleated', 'ruffled', 'wrap',
-    'bodycon', 'a-line', 'fit and flare', 'maxi', 'mini', 'midi', 'shift', 'skater',
-    'sheath', 'empire', 'drop waist', 'asymmetric', 'two piece', 'ethnic'
-  ];
-  for (const pattern of patterns) {
-    if (text.includes(pattern)) {
-      return pattern.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-    }
-  }
-  return '—';
-};
+const getStockStatus = (totalStock) => STOCK_STATUS[getStockStatusKey(totalStock)];
 
-const getSizeWiseStockDisplay = (sizes) => {
-  if (!sizes || sizes.length === 0) return '—';
-  const sortedSizes = [...sizes].sort((a, b) => {
-    const sizeOrder = { 'XS': 1, 'S': 2, 'M': 3, 'L': 4, 'XL': 5, 'XXL': 6, 'XXXL': 7, 'Free Size': 8 };
+const sortSizes = (sizes) => {
+  if (!sizes || sizes.length === 0) return [];
+  const sizeOrder = { 'XS': 1, 'S': 2, 'M': 3, 'L': 4, 'XL': 5, 'XXL': 6, 'XXXL': 7, 'Free Size': 8 };
+  return [...sizes].sort((a, b) => {
     const aNum = parseInt(a.name) || sizeOrder[a.name] || 99;
     const bNum = parseInt(b.name) || sizeOrder[b.name] || 99;
     return aNum - bNum;
   });
-  return sortedSizes.map(s => `${s.name}:${s.quantity || 0}`).join(', ');
 };
 
 export default function InventoryManagement() {
-  const dispatch = useDispatch();
   const [inventory, setInventory] = useState([]);
-  const [lowStock, setLowStock] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [open, setOpen] = useState(false);
-  const [editingProductId, setEditingProductId] = useState(null);
-  const [form, setForm] = useState(INITIAL_FORM);
-  const [submitLoading, setSubmitLoading] = useState(false);
-  const [search, setSearch] = useState('');
   const [success, setSuccess] = useState('');
-  const [lowOpen, setLowOpen] = useState(false);
-  const [mediumOpen, setMediumOpen] = useState(false);
-  const [highOpen, setHighOpen] = useState(false);
-  const [categories, setCategories] = useState([]);
+  const [search, setSearch] = useState('');
   const [parentCategoryFilter, setParentCategoryFilter] = useState('');
   const [childCategoryFilter, setChildCategoryFilter] = useState('');
   const [stockStatusFilter, setStockStatusFilter] = useState('');
+  const [categories, setCategories] = useState([]);
+  const [expandedId, setExpandedId] = useState(null);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [editingSizeIdx, setEditingSizeIdx] = useState(-1);
+  const [sizeQuantity, setSizeQuantity] = useState('');
+  const [submitLoading, setSubmitLoading] = useState(false);
 
   useEffect(() => {
     loadInventory();
@@ -111,14 +89,12 @@ export default function InventoryManagement() {
   const loadInventory = async () => {
     try {
       setLoading(true);
-      const [allRes, lowRes] = await Promise.all([
-        api.get('/api/admin/inventory'),
-        api.get('/api/admin/inventory/low-stock'),
-      ]);
-      setInventory(allRes.data || []);
-      setLowStock(lowRes.data || []);
+      const res = await api.get('/api/admin/inventory');
+      setInventory(res.data || []);
+      setError('');
     } catch (e) {
       setError(e?.response?.data?.message || e.message || 'Failed to load inventory');
+      setInventory([]);
     } finally {
       setLoading(false);
     }
@@ -134,7 +110,7 @@ export default function InventoryManagement() {
   };
 
   const parentCategories = useMemo(() => {
-    return categories.filter(c => c.level === 1 && (c.name === 'Men' || c.name === 'Women'));
+    return categories.filter(c => c.level === 1);
   }, [categories]);
 
   const childCategories = useMemo(() => {
@@ -150,8 +126,8 @@ export default function InventoryManagement() {
                            String(item.productId).includes(q);
       
       const totalStock = getTotalStock(item);
-      const status = getStockStatus(totalStock);
-      const matchesStatus = !stockStatusFilter || status.key === stockStatusFilter;
+      const statusKey = getStockStatusKey(totalStock);
+      const matchesStatus = !stockStatusFilter || statusKey === stockStatusFilter;
       
       const itemCat = item.category;
       const matchesParent = !parentCategoryFilter || (itemCat && itemCat.parentId && String(itemCat.parentId) === parentCategoryFilter);
@@ -165,81 +141,44 @@ export default function InventoryManagement() {
     const summary = { low: 0, medium: 0, high: 0 };
     inventory.forEach((item) => {
       const totalStock = getTotalStock(item);
-      const status = getStockStatus(totalStock);
-      if (status.key === 'low') summary.low++;
-      else if (status.key === 'medium') summary.medium++;
-      else summary.high++;
+      const statusKey = getStockStatusKey(totalStock);
+      if (statusKey === 'low') summary.low++;
+      else if (statusKey === 'medium') summary.medium++;
+      else if (statusKey === 'high') summary.high++;
     });
     return summary;
   }, [inventory]);
 
-  const groupedByStatusAndCategory = useMemo(() => {
-    const result = { low: {}, medium: {}, high: {} };
-    inventory.forEach((item) => {
-      const totalStock = getTotalStock(item);
-      const status = getStockStatus(totalStock);
-      const itemCat = item.category;
-      let categoryKey = 'Uncategorized';
-      let parentName = 'Uncategorized';
-      let childName = 'Uncategorized';
-      
-      if (itemCat) {
-        if (itemCat.parentName) {
-          parentName = itemCat.parentName;
-          childName = itemCat.name;
-          categoryKey = `${parentName} > ${childName}`;
-        } else if (itemCat.level === 1) {
-          parentName = itemCat.name;
-          childName = 'All';
-          categoryKey = `${parentName} > All`;
-        } else {
-          childName = itemCat.name;
-          categoryKey = `Uncategorized > ${childName}`;
-        }
-      }
-      
-      if (!result[status.key][categoryKey]) {
-        result[status.key][categoryKey] = { 
-          products: [], 
-          totalStock: 0,
-          parentName,
-          childName
-        };
-      }
-      result[status.key][categoryKey].products.push({ ...item, totalStock });
-      result[status.key][categoryKey].totalStock += totalStock;
-    });
-    
-    // Sort categories: parentName then childName
-    const sortedResult = { low: {}, medium: {}, high: {} };
-    ['low', 'medium', 'high'].forEach(key => {
-      Object.entries(result[key])
-        .sort((a, b) => {
-          const aParent = a[1].parentName || '';
-          const bParent = b[1].parentName || '';
-          const aChild = a[1].childName || '';
-          const bChild = b[1].childName || '';
-          if (aParent !== bParent) return aParent.localeCompare(bParent);
-          return aChild.localeCompare(bChild);
-        })
-        .forEach(([k, v]) => { sortedResult[key][k] = v; });
-    });
-    
-    return sortedResult;
-  }, [inventory]);
-
-  const handleOpenStock = (product) => {
-    setEditingProductId(product.productId);
-    setForm(INITIAL_FORM);
-    setError('');
-    setSuccess('');
-    setOpen(true);
+  const handleToggleExpand = (productId) => {
+    setExpandedId(expandedId === productId ? null : productId);
   };
 
-  const handleClose = () => {
-    setOpen(false);
+  const handleRowClick = (e, productId) => {
+    if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+    handleToggleExpand(productId);
+  };
+
+  const handleOpenStockDialog = (productId, sizeIdx = -1) => {
+    setEditingProductId(productId);
+    setEditingSizeIdx(sizeIdx);
+    if (sizeIdx >= 0) {
+      const product = inventory.find(p => p.productId === productId);
+      if (product?.sizes?.[sizeIdx]) {
+        setSizeQuantity(String(product.sizes[sizeIdx].quantity));
+      }
+    } else {
+      setSizeQuantity('');
+    }
+    setError('');
+    setSuccess('');
+  };
+
+  const handleCloseDialog = () => {
     setEditingProductId(null);
-    setForm(INITIAL_FORM);
+    setEditingSizeIdx(-1);
+    setSizeQuantity('');
+    setError('');
+    setSuccess('');
   };
 
   const handleSubmit = async (event) => {
@@ -249,15 +188,19 @@ export default function InventoryManagement() {
     setSubmitLoading(true);
 
     try {
-      const payload = {
-        sizeName: form.sizeName || null,
-        quantity: parseInt(form.quantity, 10) || 0,
-      };
+      const product = inventory.find(p => p.productId === editingProductId);
+      const sizeName = editingSizeIdx >= 0 ? product?.sizes?.[editingSizeIdx]?.name : '';
+      const quantity = parseInt(sizeQuantity, 10) || 0;
+      
+      if (quantity < 0) throw new Error('Quantity must be zero or positive');
+      if (sizeName && !product?.sizes?.some(s => s.name === sizeName)) {
+        throw new Error(`Size '${sizeName}' not found for this product`);
+      }
 
-      await api.put(`/api/admin/inventory/${editingProductId}/stock`, payload);
+      await api.put(`/api/admin/inventory/${editingProductId}/stock`, { sizeName, quantity });
       setSuccess('Stock updated successfully.');
       await loadInventory();
-      handleClose();
+      handleCloseDialog();
     } catch (e) {
       setError(e?.response?.data?.message || e.message || 'Failed to update stock');
     } finally {
@@ -265,61 +208,25 @@ export default function InventoryManagement() {
     }
   };
 
-  const handleCategoryClick = (parentId, childId, statusKey) => {
-    setParentCategoryFilter(parentId || '');
-    setChildCategoryFilter(childId || '');
-    setStockStatusFilter(statusKey);
-    setLowOpen(false);
-    setMediumOpen(false);
-    setHighOpen(false);
-  };
-
-  const renderCategoryDropdown = (statusKey, categoryData, openState, setOpenState, statusColor) => {
-    const categories = Object.entries(categoryData);
-    if (categories.length === 0) return null;
-
-    return (
-      <Collapse in={openState} timeout="auto" unmountOnExit>
-        <Box sx={{ mt: 1, borderTop: `1px solid ${statusColor}40`, pt: 1 }}>
-          <List dense sx={{ px: 1, py: 0.5 }}>
-            {categories.map(([categoryKey, data]) => {
-              const parentId = data.products[0]?.category?.parentId || '';
-              const childId = data.products[0]?.category?.id || '';
-              const isParentLevel = data.childName === 'All';
-              return (
-                <Box key={categoryKey} sx={{ mb: 1 }}>
-                  <ListItem
-                    disablePadding
-                    sx={{ px: 1, py: 0.5, borderRadius: 1, bgcolor: `${statusColor}10`, cursor: 'pointer' }}
-                    onClick={() => handleCategoryClick(parentId, isParentLevel ? '' : childId, statusKey)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleCategoryClick(parentId, isParentLevel ? '' : childId, statusKey); }}
-                  >
-                    <ListItemIcon sx={{ minWidth: 32, color: statusColor }}>
-                      <ChevronRightIcon fontSize="small" />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: statusColor }}>
-                          {data.parentName} {data.parentName !== data.childName && data.childName !== 'All' ? `> ${data.childName}` : ''}
-                        </Typography>
-                      }
-                      secondary={
-                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                          {data.products.length} product(s) · Combined Stock: {data.totalStock}
-                        </Typography>
-                      }
-                    />
-                  </ListItem>
-                </Box>
-              );
-            })}
-          </List>
+  const renderSummaryCard = (key, count, status) => (
+    <Grid size={{ xs: 12, sm: 4 }}>
+      <Paper sx={{ p: 2, borderRadius: 2, bgcolor: status.bg, border: `1px solid ${status.color}40` }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
+            <Typography variant="caption" sx={{ color: status.color, fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem' }}>
+              {status.label}
+            </Typography>
+            <Typography variant="h4" sx={{ fontWeight: 700, color: status.color, mt: 0.5 }}>
+              {count}
+            </Typography>
+            <Typography variant="body2" sx={{ color: status.color, mt: 0.5 }}>
+              {key === 'low' ? '0-10 units' : key === 'medium' ? '11-50 units' : '51+ units'}
+            </Typography>
+          </Box>
         </Box>
-      </Collapse>
-    );
-  };
+      </Paper>
+    </Grid>
+  );
 
   if (loading) return (
     <AdminLayout>
@@ -351,102 +258,9 @@ export default function InventoryManagement() {
 
         <Box sx={{ mb: 3 }}>
           <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Paper sx={{ p: 2, borderRadius: 2, bgcolor: '#fef2f2', border: '1px solid #fecaca' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: '#dc2626', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem' }}>
-                      Low Stock
-                    </Typography>
-                    <Typography variant="h4" sx={{ fontWeight: 700, color: '#dc2626', mt: 0.5 }}>
-                      {stockSummary.low}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: '#991b1b', mt: 0.5 }}>
-                      0-10 units
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 48, height: 48, borderRadius: '50%', bgcolor: '#fee2e2', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Typography variant="h4" sx={{ color: '#dc2626', fontWeight: 700 }}>{stockSummary.low}</Typography>
-                    </Box>
-                    <IconButton
-                      size="small"
-                      onClick={() => setLowOpen(!lowOpen)}
-                      sx={{ color: '#dc2626', p: 0.5 }}
-                      aria-expanded={lowOpen}
-                      aria-controls="low-stock-dropdown"
-                    >
-                      {lowOpen ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
-                    </IconButton>
-                  </Box>
-                </Box>
-                {renderCategoryDropdown('low', groupedByStatusAndCategory.low, lowOpen, setLowOpen, '#dc2626')}
-              </Paper>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Paper sx={{ p: 2, borderRadius: 2, bgcolor: '#fffbeb', border: '1px solid #fde68a' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: '#f59e0b', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem' }}>
-                      Medium Stock
-                    </Typography>
-                    <Typography variant="h4" sx={{ fontWeight: 700, color: '#f59e0b', mt: 0.5 }}>
-                      {stockSummary.medium}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: '#92400e', mt: 0.5 }}>
-                      11-50 units
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 48, height: 48, borderRadius: '50%', bgcolor: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Typography variant="h4" sx={{ color: '#f59e0b', fontWeight: 700 }}>{stockSummary.medium}</Typography>
-                    </Box>
-                    <IconButton
-                      size="small"
-                      onClick={() => setMediumOpen(!mediumOpen)}
-                      sx={{ color: '#f59e0b', p: 0.5 }}
-                      aria-expanded={mediumOpen}
-                      aria-controls="medium-stock-dropdown"
-                    >
-                      {mediumOpen ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
-                    </IconButton>
-                  </Box>
-                </Box>
-                {renderCategoryDropdown('medium', groupedByStatusAndCategory.medium, mediumOpen, setMediumOpen, '#f59e0b')}
-              </Paper>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Paper sx={{ p: 2, borderRadius: 2, bgcolor: '#ecfdf5', border: '1px solid #a7f3d0' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box>
-                    <Typography variant="caption" sx={{ color: '#10b981', fontWeight: 600, textTransform: 'uppercase', fontSize: '0.75rem' }}>
-                      High Stock
-                    </Typography>
-                    <Typography variant="h4" sx={{ fontWeight: 700, color: '#10b981', mt: 0.5 }}>
-                      {stockSummary.high}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: '#065f46', mt: 0.5 }}>
-                      51+ units
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 48, height: 48, borderRadius: '50%', bgcolor: '#d1fae5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Typography variant="h4" sx={{ color: '#10b981', fontWeight: 700 }}>{stockSummary.high}</Typography>
-                    </Box>
-                    <IconButton
-                      size="small"
-                      onClick={() => setHighOpen(!highOpen)}
-                      sx={{ color: '#10b981', p: 0.5 }}
-                      aria-expanded={highOpen}
-                      aria-controls="high-stock-dropdown"
-                    >
-                      {highOpen ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
-                    </IconButton>
-                  </Box>
-                </Box>
-                {renderCategoryDropdown('high', groupedByStatusAndCategory.high, highOpen, setHighOpen, '#10b981')}
-              </Paper>
-            </Grid>
+            {renderSummaryCard('low', stockSummary.low, STOCK_STATUS.low)}
+            {renderSummaryCard('medium', stockSummary.medium, STOCK_STATUS.medium)}
+            {renderSummaryCard('high', stockSummary.high, STOCK_STATUS.high)}
           </Grid>
         </Box>
 
@@ -454,7 +268,7 @@ export default function InventoryManagement() {
           <TextField
             fullWidth
             margin="normal"
-            label="Search products by name or brand"
+            label="Search products by name, brand, or ID"
             variant="outlined"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -466,10 +280,7 @@ export default function InventoryManagement() {
               labelId="parent-category-label"
               value={parentCategoryFilter}
               label="Parent Category"
-              onChange={(e) => {
-                setParentCategoryFilter(e.target.value);
-                setChildCategoryFilter('');
-              }}
+              onChange={(e) => { setParentCategoryFilter(e.target.value); setChildCategoryFilter(''); }}
             >
               <MenuItem value="">All Categories</MenuItem>
               {parentCategories.map((cat) => (
@@ -501,32 +312,34 @@ export default function InventoryManagement() {
               onChange={(e) => setStockStatusFilter(e.target.value)}
             >
               <MenuItem value="">All Status</MenuItem>
-              <MenuItem value="low">Low (0-10)</MenuItem>
-              <MenuItem value="medium">Medium (11-50)</MenuItem>
-              <MenuItem value="high">High (51+)</MenuItem>
+              <MenuItem value="low">Low Stock (0-10)</MenuItem>
+              <MenuItem value="medium">Medium Stock (11-50)</MenuItem>
+              <MenuItem value="high">High Stock (51+)</MenuItem>
+              <MenuItem value="out">Out of Stock</MenuItem>
             </Select>
           </FormControl>
         </Box>
 
         <Paper sx={{ borderRadius: 2, overflow: 'hidden' }}>
-          <Table sx={{ minWidth: 1200 }}>
+          <Table sx={{ minWidth: 900, tableLayout: 'fixed' }}>
             <TableHead>
               <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                <TableCell sx={{ fontWeight: 600 }}>Product ID</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Product</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Brand</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Color</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Pattern / Fit</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Size-wise Stock</TableCell>
-                <TableCell sx={{ fontWeight: 600, align: 'right' }}>Total Qty</TableCell>
-                <TableCell sx={{ fontWeight: 600, align: 'center' }}>Stock Status</TableCell>
-                <TableCell sx={{ fontWeight: 600, align: 'center' }}>Actions</TableCell>
+                <TableCell sx={{ fontWeight: 600, width: '80px', minWidth: '80px', whiteSpace: 'nowrap' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    Product ID
+                  </Box>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 600, width: '250px', minWidth: '200px' }}>Product Name</TableCell>
+                <TableCell sx={{ fontWeight: 600, width: '100px', minWidth: '100px', align: 'center' }}>Product Image</TableCell>
+                <TableCell sx={{ fontWeight: 600, width: '120px', minWidth: '100px', align: 'right' }}>Total Quantity</TableCell>
+                <TableCell sx={{ fontWeight: 600, width: '140px', minWidth: '120px', align: 'center' }}>Stock Status</TableCell>
+                <TableCell sx={{ fontWeight: 600, width: '130px', minWidth: '110px', align: 'center' }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {filteredInventory.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                  <TableCell colSpan={6} align="center" sx={{ py: 3, color: 'text.secondary' }}>
                     No products found.
                   </TableCell>
                 </TableRow>
@@ -534,48 +347,215 @@ export default function InventoryManagement() {
               {filteredInventory.map((item) => {
                 const totalStock = getTotalStock(item);
                 const status = getStockStatus(totalStock);
-                const patternFit = getPatternFit(item.title, item.description);
-                const sizeWiseStock = getSizeWiseStockDisplay(item.sizes);
+                const isExpanded = expandedId === item.productId;
+                const sizes = sortSizes(item.sizes || []);
+                const brand = item.brand || '—';
+                const color = item.color || '—';
+
                 return (
-                  <TableRow key={item.productId} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                    <TableCell>{item.productId}</TableCell>
-                    <TableCell>{item.title}</TableCell>
-                    <TableCell>{item.brand || '—'}</TableCell>
-                    <TableCell>{item.color || '—'}</TableCell>
-                    <TableCell>{patternFit}</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{sizeWiseStock}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 600 }}>
-                      {totalStock}
-                    </TableCell>
-                    <TableCell align="center">
-                      <Chip
-                        label={status.label}
-                        size="small"
-                        sx={{
-                          bgcolor: status.bg,
-                          color: status.color,
-                          fontWeight: 600,
-                          border: `1px solid ${status.color}40`,
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell align="center">
-                      <Button
-                        size="small"
-                        onClick={() => handleOpenStock(item)}
-                        sx={{ bgcolor: '#9155fd', color: 'white', '&:hover': { bgcolor: '#8045ed' } }}
-                      >
-                        Update Stock
-                      </Button>
-                    </TableCell>
-                  </TableRow>
+                  <React.Fragment key={item.productId}>
+                    <TableRow
+                      sx={{ 
+                        '&:last-child td, &:last-child th': { border: 0 },
+                        cursor: 'pointer',
+                        bgcolor: isExpanded ? '#f8fafc' : 'transparent',
+                      }}
+                      onClick={(e) => handleRowClick(e, item.productId)}
+                    >
+                      <TableCell sx={{ width: '80px', minWidth: '80px', whiteSpace: 'nowrap' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <IconButton
+                            size="small"
+                            onClick={(e) => { e.stopPropagation(); handleToggleExpand(item.productId); }}
+                            aria-expanded={isExpanded}
+                            aria-controls={`expand-${item.productId}`}
+                            sx={{ p: 0.5, color: '#6b7280' }}
+                          >
+                            {isExpanded ? <ExpandMoreIcon fontSize="small" /> : <ChevronRightIcon fontSize="small" />}
+                          </IconButton>
+                          <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace' }}>
+                            {item.productId}
+                          </Typography>
+                        </Box>
+                      </TableCell>
+                      <TableCell sx={{ width: '250px', minWidth: '200px' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>{item.title}</Typography>
+                      </TableCell>
+                      <TableCell sx={{ width: '100px', minWidth: '100px', align: 'center' }}>
+                        {item.imageUrl ? (
+                          <img 
+                            src={item.imageUrl} 
+                            alt={item.title} 
+                            sx={{ width: 50, height: 50, objectFit: 'cover', borderRadius: 1 }}
+                          />
+                        ) : (
+                          <Avatar sx={{ width: 50, height: 50, bgcolor: '#e5e7eb' }}>
+                            <PhotoIcon fontSize="medium" />
+                          </Avatar>
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ width: '120px', minWidth: '100px', align: 'right', fontWeight: 600, fontSize: '1.1rem' }}>
+                        {totalStock}
+                      </TableCell>
+                      <TableCell sx={{ width: '140px', minWidth: '120px', align: 'center' }}>
+                        <Chip
+                          label={status.label}
+                          size="small"
+                          sx={{
+                            bgcolor: status.bg,
+                            color: status.color,
+                            fontWeight: 600,
+                            border: `1px solid ${status.color}40`,
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ width: '130px', minWidth: '110px', align: 'center' }}>
+                        <Button
+                          size="small"
+                          onClick={(e) => { e.stopPropagation(); handleOpenStockDialog(item.productId); }}
+                          sx={{ bgcolor: '#9155fd', color: 'white', '&:hover': { bgcolor: '#8045ed' } }}
+                        >
+                          Update Stock
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell colSpan={6} style={{ padding: 0, border: 'none' }}>
+                        <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                          <Box sx={{ p: 3, bgcolor: '#fafafa', borderTop: '1px solid #e5e7eb' }}>
+                            <Grid container spacing={3}>
+                              <Grid size={{ xs: 12, md: 4 }}>
+                                <Paper sx={{ p: 2, borderRadius: 1, variant: 'outlined', height: '100%' }}>
+                                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 2, color: '#374151' }}>
+                                    Size-wise Stock
+                                  </Typography>
+                                  {sizes.length === 0 ? (
+                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                      No size variants
+                                    </Typography>
+                                  ) : (
+                                    <Table sx={{ minWidth: '100%' }} size="small">
+                                      <TableHead>
+                                        <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                                          <TableCell sx={{ fontWeight: 600 }}>Size</TableCell>
+                                          <TableCell sx={{ fontWeight: 600, align: 'center' }}>Available Qty</TableCell>
+                                          <TableCell sx={{ fontWeight: 600, align: 'center' }}>Stock Status</TableCell>
+                                        </TableRow>
+                                      </TableHead>
+                                      <TableBody>
+                                        {sizes.map((size, idx) => (
+                                          <TableRow key={`${item.productId}-size-${idx}`}>
+                                            <TableCell sx={{ fontWeight: 500, fontFamily: 'monospace' }}>
+                                              {size.name}
+                                            </TableCell>
+                                            <TableCell align="center" sx={{ fontWeight: 600 }}>
+                                              {size.quantity}
+                                            </TableCell>
+                                            <TableCell align="center">
+                                              <Chip
+                                                label={getStockStatus(size.quantity).label}
+                                                size="small"
+                                                sx={{
+                                                  bgcolor: getStockStatus(size.quantity).bg,
+                                                  color: getStockStatus(size.quantity).color,
+                                                  fontWeight: 600,
+                                                  border: `1px solid ${getStockStatus(size.quantity).color}40`,
+                                                }}
+                                              />
+                                            </TableCell>
+                                          </TableRow>
+                                        ))}
+                                      </TableBody>
+                                    </Table>
+                                  )}
+                                </Paper>
+                              </Grid>
+                              <Grid size={{ xs: 12, md: 4 }}>
+                                <Paper sx={{ p: 2, borderRadius: 1, variant: 'outlined', height: '100%' }}>
+                                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 2, color: '#374151' }}>
+                                    Brand-wise Stock
+                                  </Typography>
+                                  <Table sx={{ minWidth: '100%' }} size="small">
+                                    <TableHead>
+                                      <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                                        <TableCell sx={{ fontWeight: 600 }}>Brand</TableCell>
+                                        <TableCell sx={{ fontWeight: 600, align: 'center' }}>Available Qty</TableCell>
+                                        <TableCell sx={{ fontWeight: 600, align: 'center' }}>Stock Status</TableCell>
+                                      </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                      <TableRow>
+                                        <TableCell sx={{ fontWeight: 500 }}>{brand}</TableCell>
+                                        <TableCell align="center" sx={{ fontWeight: 600 }}>{totalStock}</TableCell>
+                                        <TableCell align="center">
+                                          <Chip
+                                            label={status.label}
+                                            size="small"
+                                            sx={{
+                                              bgcolor: status.bg,
+                                              color: status.color,
+                                              fontWeight: 600,
+                                              border: `1px solid ${status.color}40`,
+                                            }}
+                                          />
+                                        </TableCell>
+                                      </TableRow>
+                                    </TableBody>
+                                  </Table>
+                                </Paper>
+                              </Grid>
+                              <Grid size={{ xs: 12, md: 4 }}>
+                                <Paper sx={{ p: 2, borderRadius: 1, variant: 'outlined', height: '100%' }}>
+                                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 2, color: '#374151' }}>
+                                    Color-wise Stock
+                                  </Typography>
+                                  <Table sx={{ minWidth: '100%' }} size="small">
+                                    <TableHead>
+                                      <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                                        <TableCell sx={{ fontWeight: 600 }}>Color</TableCell>
+                                        <TableCell sx={{ fontWeight: 600, align: 'center' }}>Available Qty</TableCell>
+                                        <TableCell sx={{ fontWeight: 600, align: 'center' }}>Stock Status</TableCell>
+                                      </TableRow>
+                                    </TableHead>
+                                    <TableBody>
+                                      <TableRow>
+                                        <TableCell sx={{ fontWeight: 500 }}>{color}</TableCell>
+                                        <TableCell align="center" sx={{ fontWeight: 600 }}>{totalStock}</TableCell>
+                                        <TableCell align="center">
+                                          <Chip
+                                            label={status.label}
+                                            size="small"
+                                            sx={{
+                                              bgcolor: status.bg,
+                                              color: status.color,
+                                              fontWeight: 600,
+                                              border: `1px solid ${status.color}40`,
+                                            }}
+                                          />
+                                        </TableCell>
+                                      </TableRow>
+                                    </TableBody>
+                                  </Table>
+                                </Paper>
+                              </Grid>
+                            </Grid>
+                            <Box sx={{ mt: 3, pt: 2, borderTop: '1px solid #e5e7eb', display: 'flex', justifyContent: 'flex-end' }}>
+                              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                                Total Quantity: <strong>{totalStock}</strong>
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </Collapse>
+                      </TableCell>
+                    </TableRow>
+                  </React.Fragment>
                 );
               })}
             </TableBody>
           </Table>
         </Paper>
 
-        <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
+        <Dialog open={editingProductId !== null} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
           <DialogTitle sx={{ fontWeight: 700 }}>
             Update Stock
           </DialogTitle>
@@ -587,21 +567,24 @@ export default function InventoryManagement() {
                 </Typography>
               </Box>
               <Grid container spacing={2}>
-                <Grid size={{ xs: 12, sm: 6 }}>
+                <Grid size={{ xs: 12 }}>
                   <TextField
                     fullWidth
-                    label="Size Name (e.g., M, L, XL)"
-                    value={form.sizeName}
-                    onChange={(e) => setForm({ ...form, sizeName: e.target.value })}
+                    label="Size Name"
+                    value={sizeQuantity ? inventory.find(p => p.productId === editingProductId)?.sizes?.[editingSizeIdx]?.name || '' : ''}
+                    disabled
+                    sx={{ mb: 1 }}
                   />
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
+                <Grid size={{ xs: 12 }}>
                   <TextField
                     fullWidth
                     type="number"
                     label="Quantity"
-                    value={form.quantity}
-                    onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                    value={sizeQuantity}
+                    onChange={(e) => setSizeQuantity(e.target.value)}
+                    inputProps={{ min: 0, step: 1 }}
+                    required
                   />
                 </Grid>
               </Grid>
@@ -611,7 +594,7 @@ export default function InventoryManagement() {
             </form>
           </DialogContent>
           <DialogActions sx={{ p: 2 }}>
-            <Button onClick={handleClose}>Cancel</Button>
+            <Button onClick={handleCloseDialog}>Cancel</Button>
             <Button
               type="submit"
               onClick={handleSubmit}
@@ -619,7 +602,7 @@ export default function InventoryManagement() {
               sx={{ bgcolor: '#9155fd', color: 'white', '&:hover': { bgcolor: '#8045ed' } }}
               disabled={submitLoading}
             >
-              {submitLoading ? 'Updating...' : 'Update Stock'}
+              {submitLoading ? 'Updating...' : 'Save'}
             </Button>
           </DialogActions>
         </Dialog>

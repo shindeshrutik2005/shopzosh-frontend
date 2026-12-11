@@ -3,9 +3,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
+import ContentPasteSearchIcon from '@mui/icons-material/ContentPasteSearch';
 import { addItemToCart } from '../../../State/Cart/Action';
 import { findProducts, findProductsById } from '../../../State/Product/Action';
 import { useShop } from '../../../context/ShopContext';
+import { useTryBag } from '../../../context/TryBagContext';
 import { getProductImageUrl, PRODUCT_IMAGE_FALLBACK } from '../../../utils/productImage';
 import { getProductDiscountPercentage } from '../../../utils/productPricing';
 import HomeSectionCarousel from '../HomeSectionCarousel/HomeSectionCarousel';
@@ -37,9 +39,12 @@ export default function ProductDetails() {
   const relatedCategory = productCategory === 'mens_shirt' ? 'mens_shirts' : productCategory;
   const discountPercentage = product ? getProductDiscountPercentage(product) : 0;
   const { toggleWishlist, isWishlisted } = useShop();
+  const { addToTryBag: addTryBag, groups } = useTryBag();
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [addError, setAddError] = useState('');
+  const [tryBagError, setTryBagError] = useState('');
+  const [tryBagLoading, setTryBagLoading] = useState(false);
   const [requestedRelatedCategory, setRequestedRelatedCategory] = useState('');
   const requestedProductId = useRef('');
   const requestedRelatedCategoryRef = useRef('');
@@ -130,6 +135,41 @@ export default function ProductDetails() {
     }
   };
 
+  const handleAddToTryBag = async () => {
+    setTryBagError('');
+    setTryBagLoading(true);
+
+    if (!productId || !/^\d+$/.test(String(productId))) {
+      setTryBagError('A valid product ID is required.');
+      setTryBagLoading(false);
+      return;
+    }
+
+    const jwt = typeof window !== 'undefined'
+      ? window.localStorage.getItem('jwt')
+      : null;
+    if (!jwt) {
+      setTryBagError('Sign in with your ShopZosh account before adding products to your Try Bag.');
+      setTryBagLoading(false);
+      return;
+    }
+
+    if (!hasStock || !selectedSizeIsAvailable || (sizeIsRequired && !selectedSizeValue)) {
+      setTryBagError(sizeIsRequired ? 'Please select an available size.' : 'This product is out of stock.');
+      setTryBagLoading(false);
+      return;
+    }
+
+    try {
+      await addTryBag(product.id ?? productId, selectedSizeValue || '');
+      navigate('/try-and-buy');
+    } catch (error) {
+      setTryBagError(error.message || 'Unable to add this product to your Try Bag.');
+    } finally {
+      setTryBagLoading(false);
+    }
+  };
+
   if (!product) {
     if (productState.productLoading) {
       return <main className="px-6 py-20 text-center" role="status">Loading product details...</main>;
@@ -156,6 +196,10 @@ export default function ProductDetails() {
       </main>
     );
   }
+
+  const lastGroup = groups.length > 0 ? groups[groups.length - 1] : null;
+  const currentGroupCount = lastGroup && lastGroup.items.length < 5 ? lastGroup.items.length : 0;
+  const currentGroupRemaining = 5 - currentGroupCount;
 
   return (
     <main className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 lg:px-8">
@@ -260,6 +304,9 @@ export default function ProductDetails() {
             <button type="button" onClick={() => toggleWishlist(product)} className="rounded-md border px-6 py-4 font-semibold">
               {isWishlisted(product.id) ? <FavoriteIcon sx={{ color: '#ef4444', mr: 1 }} /> : <FavoriteBorderIcon sx={{ mr: 1 }} />}
               {isWishlisted(product.id) ? 'Remove from Wishlist' : 'Add to Wishlist'}
+            </button>
+            <button type="button" onClick={handleAddToTryBag} disabled={tryBagLoading || !hasStock || (sizeIsRequired && (!selectedSizeValue || !selectedSizeIsAvailable))} className="rounded-md border border-indigo-600 bg-indigo-50 px-6 py-4 font-semibold text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
+              {tryBagLoading ? 'Adding...' : `Add to Try Bag (${currentGroupCount}/5)`}
             </button>
           </div>
         </div>

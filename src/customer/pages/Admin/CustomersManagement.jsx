@@ -19,7 +19,18 @@ import {
   DialogContent,
   DialogActions,
   Alert,
+  Chip,
 } from '@mui/material';
+
+const ROLE_LABELS = {
+  ROLE_USER: 'Customer',
+  ROLE_ADMIN: 'Admin',
+};
+
+const ROLE_COLORS = {
+  ROLE_USER: '#3b82f6',
+  ROLE_ADMIN: '#a855fd',
+};
 
 export default function CustomersManagement() {
   const dispatch = useDispatch();
@@ -58,9 +69,12 @@ export default function CustomersManagement() {
       c.firstName?.toLowerCase().includes(q) ||
       c.lastName?.toLowerCase().includes(q) ||
       c.email?.toLowerCase().includes(q) ||
-      c.mobile?.includes(q)
+      c.mobile?.includes(q) ||
+      c.role?.toLowerCase().includes(q)
     );
   });
+
+  const isAdminAccount = (customer) => customer.role === 'ROLE_ADMIN';
 
   const handleViewOrders = async (customer) => {
     setSelectedCustomer(customer);
@@ -90,7 +104,7 @@ export default function CustomersManagement() {
   );
   if (error) return (
     <AdminLayout>
-      <Box sx={{ p: 4 }}><Alert severity="error">{error}</Alert></Box>
+      <Box sx={{ p: 4 }}><Alert severity="error" onClose={() => setError('')}>{error}</Alert></Box>
     </AdminLayout>
   );
 
@@ -112,7 +126,7 @@ export default function CustomersManagement() {
         <TextField
           fullWidth
           margin="normal"
-          label="Search customers by name, email, or mobile"
+          label="Search by name, email, mobile, or role"
           variant="outlined"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -120,41 +134,64 @@ export default function CustomersManagement() {
         />
 
         <Paper sx={{ borderRadius: 2, overflow: 'hidden' }}>
-          <Table sx={{ minWidth: 900 }}>
+          <Table sx={{ minWidth: 1100 }}>
             <TableHead>
               <TableRow sx={{ bgcolor: '#f8fafc' }}>
-                <TableCell sx={{ fontWeight: 600 }}>ID</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Mobile</TableCell>
-                <TableCell sx={{ fontWeight: 600, align: 'right' }}>Orders</TableCell>
-                <TableCell sx={{ fontWeight: 600, align: 'right' }}>Total Spent</TableCell>
-                <TableCell sx={{ fontWeight: 600, align: 'center' }}>Actions</TableCell>
+                <TableCell sx={{ fontWeight: 600, px: 3, py: 2, whiteSpace: 'nowrap' }}>ID</TableCell>
+                <TableCell sx={{ fontWeight: 600, px: 3, py: 2, minWidth: 180 }}>Name</TableCell>
+                <TableCell sx={{ fontWeight: 600, px: 3, py: 2, minWidth: 220 }}>Email</TableCell>
+                <TableCell sx={{ fontWeight: 600, px: 3, py: 2, minWidth: 140 }}>Mobile</TableCell>
+                <TableCell sx={{ fontWeight: 600, px: 3, py: 2, minWidth: 120 }}>Role</TableCell>
+                <TableCell sx={{ fontWeight: 600, px: 3, py: 2, align: 'right', minWidth: 90 }}>Orders</TableCell>
+                <TableCell sx={{ fontWeight: 600, px: 3, py: 2, align: 'right', minWidth: 140 }}>Total Spent</TableCell>
+                <TableCell sx={{ fontWeight: 600, px: 3, py: 2, align: 'center', minWidth: 130 }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {filteredCustomers.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                    No customers found.
+                  <TableCell colSpan={8} align="center" sx={{ px: 3, py: 4, color: 'text.secondary' }}>
+                    No accounts found.
                   </TableCell>
                 </TableRow>
               )}
               {filteredCustomers.map((c) => (
                 <TableRow key={c.id} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
-                  <TableCell>{c.id}</TableCell>
-                  <TableCell>{c.firstName} {c.lastName}</TableCell>
-                  <TableCell>{c.email}</TableCell>
-                  <TableCell>{c.mobile || '-'}</TableCell>
-                  <TableCell align="right">{c.orderCount || 0}</TableCell>
-                  <TableCell align="right">₹{(c.totalSpent || 0).toFixed(2)}</TableCell>
-                  <TableCell align="center">
+                  <TableCell sx={{ px: 3, py: 2, whiteSpace: 'nowrap', verticalAlign: 'middle' }}>{c.id}</TableCell>
+                  <TableCell sx={{ px: 3, py: 2, verticalAlign: 'middle' }}>{c.firstName} {c.lastName}</TableCell>
+                  <TableCell sx={{ px: 3, py: 2, verticalAlign: 'middle' }}>{c.email}</TableCell>
+                  <TableCell sx={{ px: 3, py: 2, verticalAlign: 'middle' }}>{c.mobile || '-'}</TableCell>
+                  <TableCell sx={{ px: 3, py: 2, verticalAlign: 'middle', display: 'flex', alignItems: 'center' }}>
+                    <Chip
+                      label={ROLE_LABELS[c.role] || c.role}
+                      size="small"
+                      sx={{
+                        bgcolor: `${(ROLE_COLORS[c.role] || '#6b7280')}15`,
+                        color: ROLE_COLORS[c.role] || '#6b7280',
+                        fontWeight: 600,
+                        border: `1px solid ${(ROLE_COLORS[c.role] || '#6b7280')}40`,
+                        height: 28,
+                        fontSize: '0.75rem',
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell sx={{ px: 3, py: 2, align: 'right', verticalAlign: 'middle' }}>{c.orderCount || 0}</TableCell>
+                  <TableCell sx={{ px: 3, py: 2, align: 'right', verticalAlign: 'middle' }}>₹{(c.totalSpent || 0).toFixed(2)}</TableCell>
+                  <TableCell sx={{ px: 3, py: 2, align: 'center', verticalAlign: 'middle', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                     <Button
                       size="small"
                       onClick={() => handleViewOrders(c)}
-                      sx={{ bgcolor: '#9155fd', color: 'white', '&:hover': { bgcolor: '#8045ed' } }}
+                      sx={{
+                        bgcolor: isAdminAccount(c) ? '#9ca3af' : '#9155fd',
+                        color: 'white',
+                        minWidth: 100,
+                        height: 32,
+                        '&:hover': {
+                          bgcolor: isAdminAccount(c) ? '#6b7280' : '#8045ed',
+                        },
+                      }}
                     >
-                      View Orders
+                      {isAdminAccount(c) ? 'Protected' : 'View Orders'}
                     </Button>
                   </TableCell>
                 </TableRow>

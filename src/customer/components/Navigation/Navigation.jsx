@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Avatar } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import { ArrowRightOnRectangleIcon, Bars3Icon, HeartIcon, MagnifyingGlassIcon, ShoppingBagIcon, UserIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import ContentPasteIcon from '@mui/icons-material/ContentPaste';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import { useShop } from '../../../context/ShopContext';
 import { logout } from '../../../Redux/Auth/Action';
+import { useTryBag } from '../../../context/TryBagContext';
 import AuthModal from '../Auth/AuthModal';
 import SearchBar from './SearchBar';
 
@@ -46,6 +49,7 @@ export default function Navigation() {
   const dispatch = useDispatch();
   const authUser = useSelector((state) => state.auth.user);
   const { wishlist } = useShop();
+  const { count: tryBagProductCount, groupCount, hasIncompleteGroup } = useTryBag();
   const cartState = useSelector((state) => state.cart || {});
   const cartItems = Array.isArray(cartState.cartItems) ? cartState.cartItems : [];
   const cartCount = new Set(cartItems.map(item => item?.product?.id ?? item?.productId).filter(Boolean)).size;
@@ -178,6 +182,19 @@ export default function Navigation() {
                     borderColor: userInitial ? '#5b21b6' : '#e5d7ff',
                     fontSize: 15,
                     fontWeight: 700,
+                    position: 'relative',
+                    '&::after': {
+                      content: '""',
+                      position: 'absolute',
+                      top: -2,
+                      right: -2,
+                      width: 8,
+                      height: 8,
+                      backgroundColor: hasIncompleteGroup ? '#ef4444' : 'transparent',
+                      borderRadius: '50%',
+                      border: '2px solid white',
+                      zIndex: 10,
+                    },
                   }}
                 >
                   {userInitial || <UserIcon className="h-5 w-5" />}
@@ -212,6 +229,31 @@ export default function Navigation() {
                   >
                     <ShoppingBagIcon className="h-5 w-5" />
                     <span>My Orders</span>
+                  </button>
+                  <div className="my-1 border-t border-gray-100" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => go('/try-and-buy')}
+                    className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-gray-700 transition hover:bg-violet-50 hover:text-violet-800 relative`}
+                  >
+                    <ContentPasteIcon className="h-5 w-5" />
+                    <span>Try &amp; Buy</span>
+                    {groupCount > 0 && (
+                      <span className="absolute right-2 top-2 rounded-full bg-red-500 px-1.5 py-0.5 text-xs text-white">{groupCount}</span>
+                    )}
+                    {hasIncompleteGroup && (
+                      <span className="absolute right-4 top-4 w-1.5 h-1.5 rounded-full bg-red-500" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => go('/my-trials')}
+                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-gray-700 transition hover:bg-violet-50 hover:text-violet-800"
+                  >
+                    <LocalShippingIcon className="h-5 w-5" />
+                    <span>My Trials</span>
                   </button>
                   <div className="my-1 border-t border-gray-100" />
                   <button
