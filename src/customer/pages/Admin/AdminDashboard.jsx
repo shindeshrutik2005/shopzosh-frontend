@@ -45,6 +45,7 @@ import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import PeopleIcon from '@mui/icons-material/People';
 import InventoryIcon from '@mui/icons-material/Inventory2';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 
 const STATUS_COLORS = {
   PENDING: '#f97316',
@@ -538,6 +539,13 @@ export default function AdminDashboard() {
               ShoppingCartIcon,
               '#22c55e',
               periodLabel
+            )}
+            {renderSummaryCard(
+              'Try & Buy Trials',
+              formatNumber(stats?.trialCount ?? periodStats?.trialCount ?? 0),
+              LocalShippingIcon,
+              '#9155fd',
+              'All-time trial bookings'
             )}
           </Grid>
         </Box>

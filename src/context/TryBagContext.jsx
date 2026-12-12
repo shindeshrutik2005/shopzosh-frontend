@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback, useRef } from 'react';
+import { useSelector } from 'react-redux';
 import { api } from '../config/apiConfig';
 
 const TryBagContext = createContext(null);
@@ -32,30 +33,43 @@ export function TryBagProvider({ children }) {
   const [state, dispatch] = useReducer(tryBagReducer, initialState);
 
   const MAX_TRIAL_PRODUCTS = 5;
+  const user = useSelector((rootState) => rootState.auth?.user);
+  const userId = user?.id;
+  const currentJwt = localStorage.getItem('jwt');
+  const requestRef = useRef(0);
 
   const fetchTryBag = useCallback(async () => {
     const jwt = localStorage.getItem('jwt');
-    if (!jwt) return;
+    if (!jwt || !userId) return;
+    const requestId = ++requestRef.current;
     dispatch({ type: 'FETCH_START' });
     try {
       const response = await api.get('/api/try-and-buy/bag', {
         headers: { Authorization: jwt },
       });
+      if (requestId !== requestRef.current) return;
       dispatch({ type: 'FETCH_SUCCESS', payload: response.data.items || [] });
     } catch (error) {
+      if (requestId !== requestRef.current) return;
       dispatch({ type: 'FETCH_ERROR', payload: error.message });
     }
-  }, []);
+  }, [userId]);
 
   const addToTryBag = useCallback(async (productId, size) => {
     const jwt = localStorage.getItem('jwt');
     if (!jwt) throw new Error('Please sign in to add items to Try Bag');
+
+    const existing = state.items.find(i => i.productId === productId && i.size === size);
+    if (existing) {
+      return { items: state.items, alreadyExists: true };
+    }
+
     const response = await api.post('/api/try-and-buy/bag/add', { productId, size }, {
       headers: { Authorization: jwt },
     });
     dispatch({ type: 'ADD_ITEM', payload: response.data.items.find(i => i.productId === productId && i.size === size) });
     return response.data;
-  }, []);
+  }, [state.items]);
 
   const removeFromTryBag = useCallback(async (productId, size) => {
     const jwt = localStorage.getItem('jwt');
@@ -91,9 +105,21 @@ export function TryBagProvider({ children }) {
   const groupCount = groups.length;
   const hasIncompleteGroup = groups.some(g => g.items.length < MAX_TRIAL_PRODUCTS);
 
+  const identityRef = useRef(null);
+
   useEffect(() => {
+    const identity = `${userId || ''}:${currentJwt || ''}`;
+    if (identityRef.current !== identity) {
+      identityRef.current = identity;
+      requestRef.current += 1;
+      dispatch({ type: 'CLEAR' });
+    }
+    if (!currentJwt) {
+      dispatch({ type: 'CLEAR' });
+      return;
+    }
     fetchTryBag();
-  }, [fetchTryBag]);
+  }, [currentJwt, userId, fetchTryBag]);
 
   return (
     <TryBagContext.Provider value={{ ...state, fetchTryBag, addToTryBag, removeFromTryBag, clearTryBag, count, groups, groupCount, hasIncompleteGroup }}>

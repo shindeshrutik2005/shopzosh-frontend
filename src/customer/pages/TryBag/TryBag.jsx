@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import {
   Box, Button, Chip, CircularProgress, LinearProgress, Typography, Alert, Container, Dialog, DialogTitle, DialogContent, DialogActions, Collapse, IconButton,
 } from '@mui/material';
@@ -16,26 +17,29 @@ const MAX_TRIAL_PRODUCTS = 5;
 export default function TryBagPage() {
   const navigate = useNavigate();
   const { items, loading, count, groups, groupCount, fetchTryBag, removeFromTryBag } = useTryBag();
+  const user = useSelector((rootState) => rootState.auth?.user);
+  const userId = user?.id;
   const [error, setError] = useState('');
   const [openGroup, setOpenGroup] = useState(null);
   const [expandedGroupIds, setExpandedGroupIds] = useState(new Set());
 
-  const POPUP_SHOWN_KEY = 'trybag_popup_shown_groups';
+  const POPUP_SHOWN_KEY = `trybag_popup_shown_groups_${userId || 'guest'}`;
 
   useEffect(() => {
     fetchTryBag();
   }, [fetchTryBag]);
 
   useEffect(() => {
-    const completeGroup = groups.find(g => g.items.length === MAX_TRIAL_PRODUCTS);
-    if (!completeGroup) return;
+    if (!userId) return;
+    const completeGroups = groups.filter(g => g.items.length === MAX_TRIAL_PRODUCTS);
+    if (completeGroups.length === 0) return;
     const shownGroups = JSON.parse(localStorage.getItem(POPUP_SHOWN_KEY) || '[]');
-    if (!shownGroups.includes(completeGroup.groupNumber)) {
-      const updated = [...shownGroups, completeGroup.groupNumber];
-      localStorage.setItem(POPUP_SHOWN_KEY, JSON.stringify(updated));
-      setOpenGroup(completeGroup.groupNumber);
-    }
-  }, [groups, MAX_TRIAL_PRODUCTS]);
+    const unseenGroup = completeGroups.find(g => !shownGroups.includes(g.groupNumber));
+    if (!unseenGroup) return;
+    const updated = [...shownGroups, unseenGroup.groupNumber];
+    localStorage.setItem(POPUP_SHOWN_KEY, JSON.stringify(updated));
+    setOpenGroup(unseenGroup.groupNumber);
+  }, [groups, userId, POPUP_SHOWN_KEY, MAX_TRIAL_PRODUCTS]);
 
   const handleRemove = async (productId, size) => {
     setError('');
@@ -233,7 +237,7 @@ export default function TryBagPage() {
         <DialogTitle sx={{ fontWeight: 600 }}>Your Try &amp; Buy Group Is Complete!</DialogTitle>
         <DialogContent sx={{ mb: 2 }}>
           <Typography variant="body1">
-            You have selected 5 products for Try &amp; Buy. Your group is ready for checkout at just ₹50.
+            You have successfully added 5 products to your Try &amp; Buy group. Try all 5 products at home for just ₹50.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'space-between' }}>
@@ -241,7 +245,7 @@ export default function TryBagPage() {
             Continue Shopping
           </Button>
           <Button variant="contained" onClick={() => { setOpenGroup(null); handleCheckoutGroup(openGroup); }} sx={{ bgcolor: '#9155fd', color: 'white', fontWeight: 600 }}>
-            Proceed to Trial Checkout
+            Checkout Group
           </Button>
         </DialogActions>
       </Dialog>

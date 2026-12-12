@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useCallback, useRef } from 'react';
 import { api } from '../config/apiConfig';
 
 const TrialNotificationContext = createContext(null);
@@ -19,17 +19,18 @@ function trialNotificationReducer(state, action) {
         ...state,
         loading: false,
         notifications: action.payload.notifications || [],
-        unreadCount: action.payload.unreadCount || 0,
+        unreadCount: action.payload.unreadCount ?? state.unreadCount,
       };
     case 'FETCH_ERROR':
       return { ...state, loading: false, error: action.payload };
+    case 'SET_UNREAD_COUNT':
+      return { ...state, unreadCount: action.payload };
     case 'MARK_READ':
       return {
         ...state,
         notifications: state.notifications.map((n) =>
-          n.id === action.payload ? { ...n, read: true } : n
+          n.id === action.payload ? { ...n, isRead: true } : n
         ),
-        unreadCount: Math.max(0, state.unreadCount - 1),
       };
     default:
       return state;
@@ -38,25 +39,41 @@ function trialNotificationReducer(state, action) {
 
 export function TrialNotificationProvider({ children }) {
   const [state, dispatch] = useReducer(trialNotificationReducer, initialState);
+  const countRequestRef = useRef(0);
 
   const fetchTrialNotifications = useCallback(async () => {
     const jwt = localStorage.getItem('jwt');
     if (!jwt) return;
     dispatch({ type: 'FETCH_START' });
     try {
-      const [notifRes, countRes] = await Promise.all([
+      const [notifRes] = await Promise.all([
         api.get('/api/admin/try-and-buy/notifications', { headers: { Authorization: jwt } }),
-        api.get('/api/admin/try-and-buy/notifications/count', { headers: { Authorization: jwt } }),
       ]);
       dispatch({
         type: 'FETCH_SUCCESS',
         payload: {
           notifications: notifRes.data || [],
-          unreadCount: countRes.data || 0,
         },
       });
     } catch (error) {
       dispatch({ type: 'FETCH_ERROR', payload: error.message });
+    }
+  }, []);
+
+  const fetchUnreadCount = useCallback(async () => {
+    const jwt = localStorage.getItem('jwt');
+    if (!jwt) return;
+    const requestId = ++countRequestRef.current;
+    try {
+      const countRes = await api.get('/api/admin/try-and-buy/notifications/count', {
+        headers: { Authorization: jwt },
+      });
+      if (requestId !== countRequestRef.current) return;
+      const countValue = countRes?.data ?? 0;
+      const parsedCount = typeof countValue === 'number' ? countValue : parseInt(String(countValue), 10) || 0;
+      dispatch({ type: 'SET_UNREAD_COUNT', payload: parsedCount });
+    } catch (error) {
+      // Count fetch failed silently - notifications fetch will handle it
     }
   }, []);
 
@@ -68,21 +85,32 @@ export function TrialNotificationProvider({ children }) {
         headers: { Authorization: jwt },
       });
       dispatch({ type: 'MARK_READ', payload: notificationId });
+      await fetchUnreadCount();
     } catch (error) {
       // Silently fail - not critical
     }
-  }, []);
+  }, [fetchUnreadCount]);
 
   const count = state.unreadCount;
 
+  const jwt = localStorage.getItem('jwt');
+
   useEffect(() => {
+    if (!jwt) {
+      dispatch({ type: 'FETCH_SUCCESS', payload: { notifications: [], unreadCount: 0 } });
+      return;
+    }
     fetchTrialNotifications();
-    const interval = setInterval(fetchTrialNotifications, 30000);
+    fetchUnreadCount();
+    const interval = setInterval(() => {
+      fetchTrialNotifications();
+      fetchUnreadCount();
+    }, 30000);
     return () => clearInterval(interval);
-  }, [fetchTrialNotifications]);
+  }, [jwt, fetchTrialNotifications, fetchUnreadCount]);
 
   return (
-    <TrialNotificationContext.Provider value={{ ...state, fetchTrialNotifications, markAsRead, count }}>
+    <TrialNotificationContext.Provider value={{ ...state, fetchTrialNotifications, markAsRead, count, newCount: state.unreadCount }}>
       {children}
     </TrialNotificationContext.Provider>
   );

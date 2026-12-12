@@ -91,6 +91,12 @@ export default function TrialCheckout() {
 
   const handleContinue = () => setActiveStep((prev) => Math.min(3, prev + 1));
 
+  const handleContinueToPayment = () => {
+    if (validateDelivery()) {
+      setActiveStep(3);
+    }
+  };
+
   const validateDelivery = () => {
     if (!/^[A-Za-z\s]{2,}$/.test(formData.fullName.trim())) {
       setDeliveryError('Enter a valid full name.');
@@ -292,7 +298,7 @@ export default function TrialCheckout() {
               {deliveryError && <Typography variant="caption" color="error" sx={{ mb: 1 }}>{deliveryError}</Typography>}
               <Box sx={{ display: 'flex', gap: 2, mt: 1 }}>
                 <Button variant="outlined" onClick={handleBack}>Back</Button>
-                <Button variant="contained" onClick={handleContinue} sx={{ bgcolor: '#9155fd' }}>Continue to Payment</Button>
+                <Button variant="contained" onClick={handleContinueToPayment} sx={{ bgcolor: '#9155fd' }}>Continue to Payment</Button>
               </Box>
             </form>
           </Box>
@@ -319,6 +325,7 @@ export default function TrialCheckout() {
               {paymentLoading ? 'Creating Trial Booking...' : 'Pay ₹50 & Confirm Trial'}
             </Button>
             {paymentError && <Alert severity="error">{paymentError}</Alert>}
+            {deliveryError && <Alert severity="error">{deliveryError}</Alert>}
           </Box>
         );
       default:

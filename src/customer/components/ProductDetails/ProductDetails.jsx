@@ -161,7 +161,13 @@ export default function ProductDetails() {
     }
 
     try {
-      await addTryBag(product.id ?? productId, selectedSizeValue || '');
+      const tryBagSize = sizeIsRequired ? (selectedSizeValue || '') : 'N/A';
+      const result = await addTryBag(product.id ?? productId, tryBagSize);
+      if (result?.alreadyExists) {
+        setTryBagError('This product with the selected size is already in your Try Bag.');
+        setTryBagLoading(false);
+        return;
+      }
       navigate('/try-and-buy');
     } catch (error) {
       setTryBagError(error.message || 'Unable to add this product to your Try Bag.');
@@ -291,7 +297,7 @@ export default function ProductDetails() {
           {sizeIsRequired && !selectedSizeValue && availableSizes.length > 0 && (
             <p className="mt-4 text-sm text-red-600">Please select a size.</p>
           )}
-          {addError && <p role="alert" className="mt-4 text-sm text-red-600">{addError}</p>}
+          {tryBagError && <p role="alert" className="mt-4 text-sm text-red-600">{tryBagError}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <button
               type="button"

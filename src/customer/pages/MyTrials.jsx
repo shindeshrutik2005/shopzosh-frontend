@@ -168,7 +168,7 @@ export default function MyTrials() {
                   <Typography variant="caption" color="text.secondary" sx={{ minWidth: 60, textAlign: 'right' }}>
                     {items.length} product(s)
                   </Typography>
-                  <IconButton size="small" sx={{ p: 0.5, ml: 1 }} onClick={(e) => { e.stopPropagation(); handleToggleExpand(trial.id); }}>
+                  <IconButton size="small" sx={{ p: 0.5, ml: 1, transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }} onClick={(e) => { e.stopPropagation(); handleToggleExpand(trial.id); }}>
                     <ExpandMoreIcon sx={{ fontSize: 20 }} />
                   </IconButton>
                 </Box>
