@@ -34,6 +34,8 @@ import TryAndBuyManagement from '../customer/pages/Admin/TryAndBuyManagement';
 import { OrderNotificationProvider } from '../context/OrderNotificationContext';
 import { TrialNotificationProvider } from '../context/TrialNotificationContext';
 import { TryBagProvider } from '../context/TryBagContext';
+import ZoshieChatbot from '../components/Chatbot/ZoshieChatbot';
+import ScrollManager from './ScrollManager';
 
 function AdminRoutes() {
   return (
@@ -60,6 +62,7 @@ export default function CustomerRouter() {
 
   return (
     <TryBagProvider>
+      <ScrollManager />
       <div>
         {!isAdminRoute && <Navigation />}
         <Routes>
@@ -88,6 +91,7 @@ export default function CustomerRouter() {
           <Route path="/admin/*" element={<AdminRoutes />} />
         </Routes>
         {!isAdminRoute && <Footer />}
+        {!isAdminRoute && <ZoshieChatbot />}
       </div>
     </TryBagProvider>
   );

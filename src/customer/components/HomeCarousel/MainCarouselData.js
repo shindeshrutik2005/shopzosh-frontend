@@ -1,6 +1,6 @@
 export const mainCarouselData = [
     {
-        image: "https://lens.usercontent.google.com/banana?agsi=CmdnbG9iYWw6OjAwMDA1NWNmZWM3MDAyNmQ6MDAwMDAwZWI6MTo5Y2I3ZTFlNzk2OTUwZWJiOjAwMDA1NWNmZWM3MDAyNmQ6MDAwMDA0ZmJkNmIwMzM2ODowMDA2NWY4MWEzOGFhNDdmEAIYASIKaW1hZ2UvanBlZw==",
+        image: "/assets/carousel/women-lehenga-choli-01.jpg",
         alt: "Shop women's lehenga choli collection",
         path: "/women/clothing/lehenga_choli"
     },
